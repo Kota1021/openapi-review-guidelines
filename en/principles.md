@@ -128,7 +128,7 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 
 - **If you need to determine a semantic attribute (such as the classification it belongs to) from an element alone, include that attribute in each element's representation.** Do not create a structure where, after retrieving across classifications, elements cannot be mapped to their classification (no objection if the design groups by classification and returns them grouped).
 
-- **Declare format constraints in the spec, and make the division of validation responsibility explicit.** Declare format constraints such as character count, character type, and range as constraints in the spec (`maxLength`/`pattern`/`minimum`, etc.), and let the client use them for immediate feedback (UX). Client-side validation is a means of UX, however, not a defense: the server validates every input, format and validity alike. Validity checks that require master reference can only be performed by the server, which holds the determination materials.
+- **Declare format constraints in the spec, and make the division of validation responsibility explicit.** Declare format constraints such as character count, character type, and range as constraints in the spec (`maxLength`/`pattern`/`minimum`, etc.), and let the client use them for immediate feedback (UX). Client-side validation is a means of UX, however, not a defense: the server validates every input, format and validity alike. Whether a value actually exists and may be used — is this coupon code live? does this shipping-address ID belong to the caller? — can only be decided against server-held data, and cannot be expressed as a spec constraint at all.
 
 ---
 
@@ -212,4 +212,4 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 
 - **Do not reuse a name whose origin (external system name, historical background) is unknown.** Understand the reality and the basis of the naming, and rename names that do not match the reality.
 
-- **Confirm that an identically-named ID returned by different APIs/masters points to the same value system (numbering source, format) before designing on the assumption that they will be matched against each other.** If the numbering sources differ, prepare a correspondence table or switch to a design that does not assume matching.
+- **Confirm that an identically-named ID returned by different APIs or systems of record points to the same value system (numbering source, format) before designing on the assumption that they will be matched against each other.** If the numbering sources differ, prepare a correspondence table or switch to a design that does not assume matching.
