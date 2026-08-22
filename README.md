@@ -1,6 +1,6 @@
 # OpenAPI Review Guidelines
 
-**English** · [日本語](./languages/README.ja.md) · [简体中文](./languages/README.zh-Hans.md) · [繁體中文](./languages/README.zh-Hant.md) · [한국어](./languages/README.ko.md) · [Español](./languages/README.es.md) · [Русский](./languages/README.ru.md) · [Français](./languages/README.fr.md) · [Deutsch](./languages/README.de.md) · [Português (BR)](./languages/README.pt-BR.md)
+**English** · [日本語](./README.ja.md)
 
 Language- and tooling-agnostic principles for reviewing changes to OpenAPI definitions
 (API surface / schema design). The rules describe *why* a given naming, nullability,
@@ -12,28 +12,36 @@ These are **principles, not absolute laws.** Deviations are legitimate when just
 compatibility with persisted data or external APIs, or by an established
 business reason — but such deviations should be made explicit in the review.
 
-## Available languages
+## Languages
 
-The full ruleset is maintained in parallel translations. The Japanese version
-(`languages/openapi-review-guidelines.ja.md`) is the source of truth; other languages are translations
-of it. Filenames use [ISO 639-1](https://www.iso.org/iso-639-language-code)
-language codes with a script subtag (`Hans`/`Hant`) or region suffix (`BR`) where relevant.
+**Japanese (`ja/`) is the canonical source.** English (`en/`) is a translation kept for
+easier reference in a public repository; `README.md` is English because it is GitHub's
+default entry point. If the two ever disagree, `ja/` wins.
 
-| Language | File |
-|---|---|
-| 日本語 (Japanese, source) | [`openapi-review-guidelines.ja.md`](./languages/openapi-review-guidelines.ja.md) |
-| English | [`openapi-review-guidelines.en.md`](./openapi-review-guidelines.en.md) |
-| 中文（简体）/ Chinese (Simplified) | [`openapi-review-guidelines.zh-Hans.md`](./languages/openapi-review-guidelines.zh-Hans.md) |
-| 中文（繁體）/ Chinese (Traditional) | [`openapi-review-guidelines.zh-Hant.md`](./languages/openapi-review-guidelines.zh-Hant.md) |
-| 한국어 / Korean | [`openapi-review-guidelines.ko.md`](./languages/openapi-review-guidelines.ko.md) |
-| Español / Spanish | [`openapi-review-guidelines.es.md`](./languages/openapi-review-guidelines.es.md) |
-| Русский / Russian | [`openapi-review-guidelines.ru.md`](./languages/openapi-review-guidelines.ru.md) |
-| Français / French | [`openapi-review-guidelines.fr.md`](./languages/openapi-review-guidelines.fr.md) |
-| Deutsch / German | [`openapi-review-guidelines.de.md`](./languages/openapi-review-guidelines.de.md) |
-| Português (Brasil) / Portuguese (Brazil) | [`openapi-review-guidelines.pt-BR.md`](./languages/openapi-review-guidelines.pt-BR.md) |
+- 日本語（正本）: [`principles`](./ja/principles.md)
+- English: [`principles`](./en/principles.md)
 
-> When editing the rules, change `languages/openapi-review-guidelines.ja.md` first, then propagate the
-> change to every translation so the set stays in sync.
+> When editing the rules, change `ja/principles.md` first, then propagate the change to
+> `en/principles.md` so the two stay in sync.
+
+## Layout
+
+```
+openapi-review-guidelines/
+├── ja/                            # Canonical (日本語)
+│   └── principles.md              #   Review criteria: language- and tooling-independent
+├── en/                            # English translation (same tree as ja/)
+│   └── principles.md
+└── examples/
+    ├── README.md                  # How to adapt the workflow template
+    └── github-actions/
+        └── openapi-ai-review.yml  # Example CI workflow (LLM reviews a spec diff)
+```
+
+The same layout as its sibling repository
+[code-review-guidelines](https://github.com/Kota1021/code-review-guidelines): `ja/` holds
+the criteria, `en/` is the same tree translated, and `examples/` holds ready-to-copy CI
+integrations.
 
 ## Topics covered
 
@@ -62,7 +70,7 @@ language codes with a script subtag (`Hans`/`Hant`) or region suffix (`BR`) wher
 ## Examples
 
 - [`examples/github-actions/openapi-ai-review.yml`](./examples/github-actions/openapi-ai-review.yml) —
-  a minimal, language-parameterized GitHub Actions workflow that reviews a PR's OpenAPI diff
+  a minimal GitHub Actions workflow, parameterized by language (`en`/`ja`), that reviews a PR's OpenAPI diff
   against these rules and posts inline comments. See [`examples/README.md`](./examples/README.md).
 
 ## Related literature

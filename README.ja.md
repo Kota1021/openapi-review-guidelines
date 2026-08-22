@@ -1,10 +1,35 @@
 # OpenAPI Review Guidelines
 
-[English](../README.md)
+[English](./README.md) · **日本語**
 
 OpenAPI 定義（API サーフェス / スキーマ設計）の変更をレビューするための、特定の言語やツールに依存しない原則集です。これらのルールは、ある命名・nullability・型付け・構造・モデリングの選択をレビューで指摘すべき *理由* を、特定のプログラミング言語・コードジェネレーター・YAML 構文に依存しない抽象度で記述します。
 
 これらは **原則であって、絶対的な法則ではありません。** 永続化済みデータや外部 API との互換性、あるいは確立されたビジネス上の理由によって正当化される場合、逸脱は妥当です。ただし、そのような逸脱はレビューの中で明示的にしておくべきです。
+
+## 言語
+
+**日本語（`ja/`）が正本。** 英語（`en/`）は公開リポジトリで参照しやすくするための翻訳。GitHub の既定入口として英語版（[README.md](./README.md)）も置いている。両者が食い違ったら `ja/` が正。
+
+- 日本語（正本）: [`principles`](./ja/principles.md)
+- English: [`principles`](./en/principles.md)
+
+> ルールを編集するときは `ja/principles.md` を先に変更し、その後 `en/principles.md` に反映して 2 つを同期させること。
+
+## 構成
+
+```
+openapi-review-guidelines/
+├── ja/                            # 正本（日本語）
+│   └── principles.md              #   レビュー基準: 言語・ツール非依存
+├── en/                            # 英語訳（ja と同じツリー）
+│   └── principles.md
+└── examples/
+    ├── README.md                  # ワークフロー雛形の使い方
+    └── github-actions/
+        └── openapi-ai-review.yml  # CI ワークフロー例（LLM が spec 差分をレビュー）
+```
+
+姉妹リポジトリ [code-review-guidelines](https://github.com/Kota1021/code-review-guidelines) と同じ構成。`ja/` に基準を置き、`en/` はその翻訳、`examples/` にはコピーして使える CI 連携例を置く。
 
 ## 取り上げるトピック
 
@@ -20,9 +45,9 @@ OpenAPI 定義（API サーフェス / スキーマ設計）の変更をレビ�
 
 ## 使用例
 
-- [`examples/github-actions/openapi-ai-review.yml`](../examples/github-actions/openapi-ai-review.yml) —
-  PR の OpenAPI 差分を本ルールに照らしてレビューし、インラインコメントを投稿する、最小構成で言語をパラメーター化した GitHub Actions ワークフローです。
-  [`examples/README.md`](../examples/README.md) を参照してください。
+- [`examples/github-actions/openapi-ai-review.yml`](./examples/github-actions/openapi-ai-review.yml) —
+  PR の OpenAPI 差分を本ルールに照らしてレビューし、インラインコメントを投稿する、最小構成の GitHub Actions ワークフローです（レビュー言語は `en`/`ja` で切り替え可能）。
+  [`examples/README.md`](./examples/README.md) を参照してください。
 
 ## 関連文献
 
@@ -59,4 +84,4 @@ OpenAPI 定義（API サーフェス / スキーマ設計）の変更をレビ�
 
 ## ライセンス
 
-[MIT](../LICENSE) © 2026 Kotaro Matsumoto
+[MIT](./LICENSE) © 2026 Kotaro Matsumoto

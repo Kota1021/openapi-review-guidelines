@@ -17,10 +17,10 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 - **Do not leak internal implementation or development history into the API surface.** Do not embed the adopted cloud name, the adopted SDK name, the communication method, or history such as "UI-improved version" as words in paths or schema names (e.g., naming a revamped `Article` as `ArticleUiImproved`/`ArticleNew`). Use generic terms that express meaning, and express generational differences through an explicit versioning strategy (`/v2` in the URL, media type, headers, etc.).
   - History-based names become lies after an implementation change, and their meaning does not reach readers who do not know that implementation.
 
-- **Make the name match the actual meaning of the value.** If the concept the name implies diverges from its contents, rename it (do not call a value that represents sort order an "ID", do not call an identifier a "classification", do not attach a `Until` that evokes time to a count threshold).
+- **Make the name match the actual meaning of the value.** If the concept the name implies diverges from its contents, rename it (do not call a value that represents sort order an "ID", do not call an identifier a "classification", do not name a count threshold `~Until` so that it reads as a time — e.g., for a cap on badge count, `maxBadgeCount`, not `badgeCountUntil`).
   - A gap between name and meaning is a direct cause of the consumer misinterpreting the value.
 
-- **Choose correct English.** Do not use colloquial verbs for REST operations (`see`→`view`). Avoid literal translations of Japanese-English coinages (`appeal` (訴求)→`promotion`). Do not place adjectives in noun positions (`Hashed`→`Hash`). Do not create ungrammatical boolean names (`isUse`→`isInUse`).
+- **Choose correct English.** Do not use colloquial verbs for REST operations (`see`→`view`). Do not carry vocabulary from your native language into English where it means something else there (a literal translation of a Japanese-English coinage, `appeal` (訴求)→`promotion`; the same class of problem arises whatever the native language). Do not place adjectives in noun positions (`Hashed`→`Hash`). Do not create ungrammatical boolean names (`isUse`→`isInUse`).
   - Unnatural English makes intent ambiguous and invites misunderstanding.
 
 - **For booleans, prepend a semantically correct prefix and distinguish state, experience, possession, and capability.** Choose `is` (current state/attribute) / `has` (possession, or present perfect = an experience of having done something in the past / having completed something) / `can` (capability) by meaning. Even for the same concept, distinguish them when the axis differs (whether the user has ever agreed to the terms at least once = `hasAccepted`; whether the user currently has agreed to the latest version of the terms = `isAgreementUpToDate`). The ON/OFF state of a setting is not a capability or possibility, so use `is` rather than `can` (`canPush`→`isPushNotificationEnabled`). Do not force all booleans to `is`.
@@ -43,7 +43,7 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 
 - **If you allow null, base it on "a use case where null actually occurs".** A value that cannot be null, such as one on an authentication-required path, should be defined as non-null. Do not casually allow null for "design headroom".
 
-- **If you allow null, state the meaning of null explicitly in the description.** Uniquely determine which of these it is: unset / not applicable / unknown / not subject to retrieval / zero items. Enum fields should in principle be non-null, with the server completing a default value.
+- **If you allow null, state the meaning of null explicitly in the description.** Uniquely determine which of these it is: unset / not applicable / unknown / not subject to retrieval / zero items. Null on an enum field is especially prone to misreading, so consider having the server complete a default value and keeping the field non-null where possible.
   - If the meaning of null is undefined, the client has no choice but to make its own judgment (a provisional default), and consistency of display is not guaranteed by the specification.
 
 - **Make it possible to distinguish "zero items" from "missing".** Make the array in a read response required (not omittable), and return an empty array when there are no elements. Do not make "does not exist" and "value is empty/0" ambiguous via an empty tag or a special value. When you give meaning to absence (partial response, permission constraints, field projection, etc.), state that meaning explicitly.
@@ -64,7 +64,7 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 - **Use an integer type for counters and counts.** Do not use a numeric type that permits decimals.
 
 - **Standardize IDs of the same value system to a consistent type and representation.** Do not create a state where the same ID is split into integer / string depending on location. The project-specific policy on which type to converge on belongs in the decision log, not in these guidelines.
-  - An integer ID can become a breaking change when the numbering scheme is extended in the future, so a string is often safer.
+  - Both sides have trade-offs (an integer can force a breaking change when the numbering scheme changes or the digits overflow; a string weakens machine verification of the format). What these guidelines demand is not a side, but consistency.
 
 - **Attach a format to date-time strings, and standardize date-time on RFC 3339 (OpenAPI's date-time format).** Use date-time for an instant, and date for values where a date alone suffices (purchase date, release date, expiration date). Align naming as well with `~At` (timestamp) / `~Date` (date). Make an exception, with a reason attached, only where there is a genuine necessity to use a UNIX timestamp.
   - A string without a format is treated as an arbitrary string, so the generated client cannot handle it type-safely as a date-time and is forced into its own parsing. Giving a date-only value a time component produces timezone-dependent bugs (shifting to the previous day, etc.).
@@ -98,7 +98,7 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 - **If there are multiple response shapes, make them explicit in the structure.** Use `oneOf` for mutually exclusive variants, `anyOf` only when multiple conditions can be satisfied simultaneously, and combine with `discriminator` when the payload itself holds a property that distinguishes the type. When the returned shape changes depending on request parameters, also consider expressing it via a separate operation, a separate media type, or a separate status code.
   - `discriminator` is a mechanism that distinguishes the type by a property value within the payload; it cannot express request-parameter branching itself. If the branching is not structured, it is impossible to determine from the specification which shape is returned.
 
-- **Do not add a dedicated field for values that can be derived or states that can be expressed with existing fields.** An archive determination computable from an end date-time, a display flag expressible by the presence of `linkType`, "permanent suspension" expressible by an existing expiration field, and the like should not be added; express them with the original data.
+- **Do not add a dedicated field for values that can be derived or states that can be expressed with existing fields.** An archive determination computable from an end date-time (given `endedAt`, `isArchived` is unnecessary), an expiration determination derivable from an expiry (given `expiresAt`, `isExpired` is unnecessary), a "has link" flag expressible by the presence of a navigation-target URL field, and the like should not be added; express them with the original data.
   - Redundant fields are a source of non-MECE-ness and misuse.
 
 ---
@@ -116,19 +116,19 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 - **A pure domain API does not hold UI-display-only flags or wording.** The API returns semantic data (publication date-time, presence of a navigation target URL, presence of a linkage), and leaves display decisions to the client. Name states, too, by concept (`NOT_LINKED`/`DELETABLE`) rather than UI expression (`VISIBLE`). However, APIs intended for permission determination, action capability (`isDeletable`, etc.), or server-driven UI are exceptions.
   - Display-only flags such as `shouldShowNewBadge` / `shouldShowShareButton` violate separation of responsibilities, and their names become obsolete when the UI changes.
 
-- **Avoid a state where the same field can be written from multiple paths with differing side effects.** If a side effect (reconciling an external subscription, etc.) should always accompany it, consolidate the write path into one.
-  - If only one of the two paths performs the side effect, the flag value and the actual state diverge, forcing tacit knowledge onto the client.
+- **Avoid a state where the same field can be written from multiple paths with differing side effects.** For example, a notification-subscription flag is writable from both the notification-settings API and the bulk profile-update API, but only the former reconciles the subscription with the external delivery platform. If a side effect should always accompany the write, consolidate the write path into one.
+  - If only one of the two paths performs the side effect, the flag value and the actual state diverge, forcing tacit knowledge — "which API am I supposed to update through?" — onto the client.
 
 - **Do not make a single parameter serve different concerns.** For example, if a single value serves both "whether to send" and "the resend interval", you cannot express keeping the interval while stopping sending. Separate controls with different roles into separate parameters.
   - Combining roles produces a dead setting that does not take effect as intended.
 
 - **Place the finalizing computation of states that may conflict on the server, and return only the result to the client.** A design where the client sends the current value to overwrite (last-write-wins) corrupts the value under concurrent updates from multiple clients. Perform increments atomically on the server. Return a determination result that can only be obtained from another API as a field of the entity that holds the determination materials (`isDeletable`, etc.) to reduce round trips.
 
-- **Do not expose an external API's code system or mechanical keys directly to the client.** Hold the mapping between display labels and codes, and the like, centrally on the server, and return responses in a form directly usable for display, such as "ID, label, selection state". Choose the type by the nature of selection: single selection for exclusive selection, and a separate representation for multi-selection.
+- **Do not expose an external API's code system or mechanical keys directly to the client.** Hold the mapping between display labels and codes, and the like, centrally on the server, and return responses in a semantically self-contained form, such as "ID, label, selection state". Choose the type by the nature of selection: single selection for exclusive selection, and a separate representation for multi-selection. (Serving labels places the SSOT of "name" — semantic data — on the server, so it does not contradict "does not hold UI-display-only flags" above.)
 
 - **If you need to determine a semantic attribute (such as the classification it belongs to) from an element alone, include that attribute in each element's representation.** Do not create a structure where, after retrieving across classifications, elements cannot be mapped to their classification (no objection if the design groups by classification and returns them grouped).
 
-- **Allocate client/server validation by where the determination materials reside.** Complete format checks (character type, character count) on the client to improve UX, and have the server determine validity checks that require master reference. Data integrity is ultimately guaranteed by the server.
+- **Declare format constraints in the spec, and make the division of validation responsibility explicit.** Declare format constraints such as character count, character type, and range as constraints in the spec (`maxLength`/`pattern`/`minimum`, etc.), and let the client use them for immediate feedback (UX). Client-side validation is a means of UX, however, not a defense: the server validates every input, format and validity alike. Whether a value actually exists and may be used — is this coupon code live? does this shipping-address ID belong to the caller? — can only be decided against server-held data, and cannot be expressed as a spec constraint at all.
 
 ---
 
@@ -190,6 +190,9 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 
 - **Do not expose company-internal opaque enumerators (location codes, etc.) to the client; express them with a meaningful abstraction.**
 
+- **Do not write real credentials, tokens, or personal information in `example` or `description`.** Make sample values obviously dummy (`user@example.com`, etc.). Apply the corresponding security scheme to every operation that requires authentication, and attach an explicit `security: []` only to operations intended to be unauthenticated — so that "forgot to specify" and "intentionally unauthenticated" can be told apart.
+  - A spec is a distributed artifact, and mixing real values into it is leakage itself. If the authentication requirement is unclear in the spec, both the generated client and a human reader are left to determine it by trial and error.
+
 ---
 
 ## Spec Soundness
@@ -209,4 +212,4 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 
 - **Do not reuse a name whose origin (external system name, historical background) is unknown.** Understand the reality and the basis of the naming, and rename names that do not match the reality.
 
-- **Confirm that an identically-named ID returned by different APIs/masters points to the same value system (numbering source, format) before designing on the assumption that they will be matched against each other.** If the numbering sources differ, prepare a correspondence table or switch to a design that does not assume matching.
+- **Confirm that an identically-named ID returned by different APIs or systems of record points to the same value system (numbering source, format) before designing on the assumption that they will be matched against each other.** If the numbering sources differ, prepare a correspondence table or switch to a design that does not assume matching.
