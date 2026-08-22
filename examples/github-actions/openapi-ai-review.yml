@@ -2,24 +2,24 @@ name: OpenAPI AI Review
 
 # Minimal sample: when a PR targeting your integration branch changes an OpenAPI
 # definition, Claude reviews the diff against the review rules in this repository
-# (openapi-review-guidelines.<lang>.md) and posts inline comments.
+# (<lang>/principles.md) and posts inline comments.
 #
 # This file is a TEMPLATE meant to be copied into your own repository.
 # Customize the following before use:
 #   - on.pull_request.branches : your integration branch name
 #   - on.pull_request.paths     : a glob matching where your spec lives
 #   - env.DEFAULT_REVIEW_LANG   : the language code for review output + rules file
-#                                 (see "Multilingual" note below)
+#                                 (see "Review language" note below)
 #   - the rules-file path / spec glob inside `prompt`
 #   - runs-on                   : a runner label available to you
 #   - secrets.ANTHROPIC_API_KEY : register in your repo/org Secrets
 #
-# Multilingual:
+# Review language:
 #   The review is language-parameterized. `DEFAULT_REVIEW_LANG` (and the optional
 #   workflow_dispatch `lang` input) selects BOTH the rules file
-#   `openapi-review-guidelines.<lang>.md` AND the language Claude writes its comments in.
+#   `<lang>/principles.md` AND the language Claude writes its comments in.
 #   Supported codes (must match a committed rules file):
-#     en, ja, zh-Hans, zh-Hant, ko, es, ru, fr, de, pt-BR
+#     en, ja
 
 on:
   pull_request:
@@ -39,7 +39,7 @@ on:
         required: true
         type: string
       lang:
-        description: "Review language code (en, ja, zh-Hans, zh-Hant, ko, es, ru, fr, de, pt-BR)"
+        description: "Review language code (en, ja)"
         required: false
         type: string
 
@@ -54,7 +54,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DEFAULT_REVIEW_LANG: en # ← change to your team's language (e.g. ja, zh-Hans, ko)
+  DEFAULT_REVIEW_LANG: en # ← change to your team's language (en or ja)
 
 jobs:
   review:
@@ -96,11 +96,10 @@ jobs:
             Review the OpenAPI definition changes in PR #${{ steps.ctx.outputs.pr_number }}.
 
             Scope: ONLY the `openapi/**/*.yaml` changes in this PR's diff. Do not review any other files.
-            Basis: the language-agnostic API/schema design rules in `openapi-review-guidelines.${{ steps.ctx.outputs.lang }}.md`
+            Basis: the language-agnostic API/schema design rules in `${{ steps.ctx.outputs.lang }}/principles.md`
             (the rules file for language code `${{ steps.ctx.outputs.lang }}`; adjust this path to wherever you committed it).
             Output language: write EVERY review comment in the language identified by the code
-            `${{ steps.ctx.outputs.lang }}` (e.g. en=English, ja=日本語, zh-Hans=简体中文, zh-Hant=繁體中文, ko=한국어, es=Español,
-            ru=Русский, fr=Français, de=Deutsch, pt-BR=Português).
+            `${{ steps.ctx.outputs.lang }}` (en=English, ja=日本語).
 
             Steps:
             1. Get the diff with `gh pr diff ${{ steps.ctx.outputs.pr_number }}` and identify the changed
@@ -115,7 +114,7 @@ jobs:
                - `[!TIP]`: naming / consistency / readability improvement
                - `[!NOTE]`: confirmation or question
             5. Non-openapi changes are out of scope. If there are no findings, leave a single summary comment:
-               "No issues found against openapi-review-guidelines.${{ steps.ctx.outputs.lang }}.md."
+               "No issues found against ${{ steps.ctx.outputs.lang }}/principles.md."
           # Review-only: read + gh only (no file edits, no arbitrary shell).
           # Do NOT use --dangerously-skip-permissions, which removes all permission gating.
           claude_args: |
