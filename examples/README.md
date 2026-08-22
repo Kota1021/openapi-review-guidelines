@@ -17,6 +17,7 @@ It is a **template** — copy it into your own repository and adjust the marked 
 | `on.pull_request.paths` | Glob matching where your spec lives (default `openapi/**/*.yaml`). |
 | `env.DEFAULT_REVIEW_LANG` | Review language + rules file selector (default `en`). |
 | `prompt` rules-file path | Path to the committed rules file in your repo. |
+| `instruction_files` | The same rules paths, restored from base before the review runs. |
 | `runs-on` | A runner label available to you. |
 | `secrets.ANTHROPIC_API_KEY` | Register in your repo/org Secrets. |
 
@@ -33,5 +34,13 @@ Supported codes (each must match a committed rules file): `en`, `ja`.
 
 ### Safety
 
-The action runs **review-only**: `--allowedTools "Read,Grep,Glob,Bash(gh:*)"` — no file
-edits and no arbitrary shell. It does **not** use `--dangerously-skip-permissions`.
+- **Review-only tools**: `--allowedTools "Read,Grep,Glob,Bash(gh:*)"` — no file edits and no
+  arbitrary shell. It does **not** use `--dangerously-skip-permissions`.
+- **Instructions restored from base**: the workflow checks the rules file out of the base
+  branch before reviewing, so a PR cannot rewrite the criteria it is judged by in the same
+  PR. Keep `instruction_files` in sync with whatever the `prompt` tells the reviewer to read
+  — a path missing from that list is a path a PR can edit for its own review.
+- **Head read by SHA**: the checkout pins the PR's head commit rather than its branch name,
+  so a push mid-run cannot swap what is reviewed.
+- **Fork PRs**: with the API-key auth shown, secrets are not passed to PRs from forks, so the
+  workflow triggers only for same-repo PRs. Gate fork PRs explicitly if you need them.
