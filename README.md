@@ -18,20 +18,22 @@ business reason — but such deviations should be made explicit in the review.
 easier reference in a public repository; `README.md` is English because it is GitHub's
 default entry point. If the two ever disagree, `ja/` wins.
 
-- 日本語（正本）: [`principles`](./ja/principles.md)
-- English: [`principles`](./en/principles.md)
+- 日本語（正本）: [`principles`](./ja/principles.md) · [`operations`](./ja/operations.md)
+- English: [`principles`](./en/principles.md) · [`operations`](./en/operations.md)
 
-> When editing the rules, change `ja/principles.md` first, then propagate the change to
-> `en/principles.md` so the two stay in sync.
+> When editing the rules, change `ja/` first, then propagate the change to `en/` so the
+> two stay in sync.
 
 ## Layout
 
 ```
 openapi-review-guidelines/
 ├── ja/                            # Canonical (日本語)
-│   └── principles.md              #   Review criteria: language- and tooling-independent
+│   ├── principles.md              #   Review criteria: the spec's contents
+│   └── operations.md              #   Spec operations: CI, source of truth, applying findings
 ├── en/                            # English translation (same tree as ja/)
-│   └── principles.md
+│   ├── principles.md
+│   └── operations.md
 └── examples/
     ├── README.md                  # How to adapt the workflow template
     └── github-actions/
@@ -42,6 +44,12 @@ The same layout as its sibling repository
 [code-review-guidelines](https://github.com/Kota1021/code-review-guidelines): `ja/` holds
 the criteria, `en/` is the same tree translated, and `examples/` holds ready-to-copy CI
 integrations.
+
+The boundary between `principles` and `operations` is **whether a rule can point at a line
+in the diff**. Every item in `principles` can say "this choice on this line is wrong", so it
+can back an inline comment. `operations` covers the items that cannot (reading the
+implementation, running a tool, editing the whole file), so it is not used as a basis for
+review comments.
 
 ## Topics covered
 
@@ -65,7 +73,6 @@ integrations.
   removing dead fields.
 - **Security & auth** — centralizing shared headers as reusable parameters, separating
   server-to-server webhooks, grounding external-API schemas in real behavior.
-- **Spec health** — single source of truth, validated specs, cross-file propagation of fixes.
 
 ## Examples
 

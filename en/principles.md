@@ -14,8 +14,8 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 - **Do not invent abbreviations.** Except for established standard or industry-standard terms (URL, ID, JWT, QR, etc.), spell out words without abbreviating, even if they become longer. Do not use project-specific or company-internal abbreviations (cloud platform names, internal system names, fragments like `usr`/`txn`/`cfg`) in identifiers, paths, header names, or enum values.
   - In an era where autocomplete works, the benefit of shorter input is nearly zero; what remains is only the reverse-lookup cost for workers without background knowledge and the risk of collision with industry-standard terms.
 
-- **Do not leak internal implementation or development history into the API surface.** Do not embed the adopted cloud name, the adopted SDK name, the communication method, or history such as "UI-improved version" as words in paths or schema names (e.g., naming a revamped `Article` as `ArticleUiImproved`/`ArticleNew`). Use generic terms that express meaning, and express generational differences through an explicit versioning strategy (`/v2` in the URL, media type, headers, etc.).
-  - History-based names become lies after an implementation change, and their meaning does not reach readers who do not know that implementation.
+- **Do not leak internal implementation or development history into the API surface.** Do not embed the adopted cloud name, the adopted SDK name, the communication method, or history such as "UI-improved version" as words in paths or schema names (e.g., naming a revamped `Article` as `ArticleUiImproved`/`ArticleNew`). Use generic terms that express meaning, and express generational differences through an explicit versioning strategy (`/v2` in the URL, media type, headers, etc.). Do not reuse a name derived from an external system name or historical background while its origin remains unknown; rename names that do not match the reality.
+  - History-based names become lies after an implementation change, and their meaning does not reach readers who do not know that implementation. A name inherited without checking its origin preserves that lie.
 
 - **Make the name match the actual meaning of the value.** If the concept the name implies diverges from its contents, rename it (do not call a value that represents sort order an "ID", do not call an identifier a "classification", do not name a count threshold `~Until` so that it reads as a time — e.g., for a cap on badge count, `maxBadgeCount`, not `badgeCountUntil`).
   - A gap between name and meaning is a direct cause of the consumer misinterpreting the value.
@@ -65,6 +65,9 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 
 - **Standardize IDs of the same value system to a consistent type and representation.** Do not create a state where the same ID is split into integer / string depending on location. The project-specific policy on which type to converge on belongs in the decision log, not in these guidelines.
   - Both sides have trade-offs (an integer can force a breaking change when the numbering scheme changes or the digits overflow; a string weakens machine verification of the format). What these guidelines demand is not a side, but consistency.
+
+- **Do not design on the assumption that identically-named IDs returned by different APIs or data sources belong to the same value system (numbering source, format).** If the numbering sources differ, prepare a correspondence table or switch to a design that does not assume matching. Sharing a name is not evidence of identity.
+  - A design that matches IDs from different numbering sources works only while the values happen to coincide, and leaves no trace of the cause when it breaks.
 
 - **Attach a format to date-time strings, and standardize date-time on RFC 3339 (OpenAPI's date-time format).** Use date-time for an instant, and date for values where a date alone suffices (purchase date, release date, expiration date). Align naming as well with `~At` (timestamp) / `~Date` (date). Make an exception, with a reason attached, only where there is a genuine necessity to use a UNIX timestamp.
   - A string without a format is treated as an arbitrary string, so the generated client cannot handle it type-safely as a date-time and is forced into its own parsing. Giving a date-only value a time component produces timezone-dependent bugs (shifting to the previous day, etc.).
@@ -192,24 +195,3 @@ These rules are principles, not absolutes. Deviation is permissible when there i
 
 - **Do not write real credentials, tokens, or personal information in `example` or `description`.** Make sample values obviously dummy (`user@example.com`, etc.). Apply the corresponding security scheme to every operation that requires authentication, and attach an explicit `security: []` only to operations intended to be unauthenticated — so that "forgot to specify" and "intentionally unauthenticated" can be told apart.
   - A spec is a distributed artifact, and mixing real values into it is leakage itself. If the authentication requirement is unclear in the spec, both the generated client and a human reader are left to determine it by trial and error.
-
----
-
-## Spec Soundness
-
-- **Guarantee consistency between the spec and the implementation.** Do not leave a state where the spec diverges from the actual server implementation (a stranded hand-edited snapshot, etc.). Whether code-first or design-first, keep the single source of truth and the distributed artifact in sync.
-  - When the source of truth and the distributed artifact drift, a null-allowance specification that does not exist in the implementation can slip into the distributed spec.
-
-- **Keep the spec in a valid state verified by an OpenAPI validator and the adopted toolset.** Do not distribute a syntactically broken specification; run validation before generation and distribution.
-  - A syntax error can cause tool parsing or type generation to fail.
-
----
-
-## Cross-Cutting Approach
-
-- **Treat any single comment on type/naming/format on the assumption that "there are multiple of the same kind in various places", and fix it by propagating across the entire file.**
-  - Individual fixes alone leave the convention fluctuation in place.
-
-- **Do not reuse a name whose origin (external system name, historical background) is unknown.** Understand the reality and the basis of the naming, and rename names that do not match the reality.
-
-- **Confirm that an identically-named ID returned by different APIs or systems of record points to the same value system (numbering source, format) before designing on the assumption that they will be matched against each other.** If the numbering sources differ, prepare a correspondence table or switch to a design that does not assume matching.
