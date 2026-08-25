@@ -10,19 +10,21 @@ OpenAPI 定義（API サーフェス / スキーマ設計）の変更をレビ�
 
 **日本語（`ja/`）が正本。** 英語（`en/`）は公開リポジトリで参照しやすくするための翻訳。GitHub の既定入口として英語版（[README.md](./README.md)）も置いている。両者が食い違ったら `ja/` が正。
 
-- 日本語（正本）: [`principles`](./ja/principles.md)
-- English: [`principles`](./en/principles.md)
+- 日本語（正本）: [`principles`](./ja/principles.md) · [`operations`](./ja/operations.md)
+- English: [`principles`](./en/principles.md) · [`operations`](./en/operations.md)
 
-> ルールを編集するときは `ja/principles.md` を先に変更し、その後 `en/principles.md` に反映して 2 つを同期させること。
+> ルールを編集するときは `ja/` を先に変更し、その後 `en/` に反映して 2 つを同期させること。
 
 ## 構成
 
 ```
 openapi-review-guidelines/
 ├── ja/                            # 正本（日本語）
-│   └── principles.md              #   レビュー基準: 言語・ツール非依存
+│   ├── principles.md              #   レビュー基準: spec の内容（diff の行を指せるもの）
+│   └── operations.md              #   spec の運用: CI・真実源・指摘の適用
 ├── en/                            # 英語訳（ja と同じツリー）
-│   └── principles.md
+│   ├── principles.md
+│   └── operations.md
 └── examples/
     ├── README.md                  # ワークフロー雛形の使い方
     └── github-actions/
@@ -30,6 +32,8 @@ openapi-review-guidelines/
 ```
 
 姉妹リポジトリ [code-review-guidelines](https://github.com/Kota1021/code-review-guidelines) と同じ構成。`ja/` に基準を置き、`en/` はその翻訳、`examples/` にはコピーして使える CI 連携例を置く。
+
+`principles` と `operations` の境界は **diff の行を指せるかどうか**。`principles` の各項目は「この行のこの選択が悪い」と指せるので、インラインコメントの根拠になる。`operations` はそれができない項目（実装を読む・ツールを走らせる・ファイル全体に手を入れる）を扱うので、レビューコメントの基準としては使わない。
 
 ## 取り上げるトピック
 
@@ -41,7 +45,6 @@ openapi-review-guidelines/
 - **一貫性（Consistency）** — タグ・パス・スキーマ・enum・プロパティ間でのスペル・大文字小文字・複数形の統一、説明と実装の一致、一貫したページネーション。
 - **直感的な理解しやすさ（Intuitive understandability）** — マジックナンバーを enum で置き換えること、自己説明的な enum 値、前方互換性のためのオープン enum とクローズド enum、自己完結した説明、不要なフィールドの削除。
 - **セキュリティと認証（Security & auth）** — 共有ヘッダーを再利用可能なパラメーターとして集約すること、サーバー間 webhook の分離、外部 API スキーマを実際の挙動に根拠づけること。
-- **仕様の健全性（Spec health）** — 信頼できる唯一の情報源、検証済みの仕様、修正のファイル横断での反映。
 
 ## 使用例
 
