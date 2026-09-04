@@ -24,7 +24,11 @@ openapi-review-guidelines/
 ├── en/                            # 英語訳（ja と同じツリー）
 │   └── principles.md
 └── examples/
-    ├── README.md                  # ワークフロー雛形の使い方
+    ├── README.md                  # 各連携例の使い方
+    ├── spectral/                  # 機械判定できるルールの Spectral ルールセット
+    │   ├── core.yaml              #   宣言的ルール（vacuum でも動く）
+    │   ├── cross-document.yaml    #   文書全体の突き合わせが要るルール
+    │   └── fixtures/              #   検証用の違反 spec と修正済み spec
     └── github-actions/
         └── openapi-ai-review.yml  # CI ワークフロー例（LLM が spec 差分をレビュー）
 ```
@@ -45,9 +49,13 @@ openapi-review-guidelines/
 
 ## 使用例
 
+- [`examples/spectral/`](./examples/spectral) —
+  静的解析で判定できる 24 ルールを実装した Spectral ルールセットです。各ルールが実際に発火することを確認するための fixture を同梱しています。宣言的な部分は [vacuum](https://github.com/daveshanley/vacuum) でもそのまま動きます。
 - [`examples/github-actions/openapi-ai-review.yml`](./examples/github-actions/openapi-ai-review.yml) —
   PR の OpenAPI 差分を本ルールに照らしてレビューし、インラインコメントを投稿する、最小構成の GitHub Actions ワークフローです（レビュー言語は `en`/`ja` で切り替え可能）。
-  [`examples/README.md`](./examples/README.md) を参照してください。
+
+linter と LLM レビューは代替ではなく補完の関係にあります。`principles.md` の大半（概念の境界、責務の分割、英語として正しいか）には誠実な機械的代理指標が存在せず、無理にルール化すると「linter を通すために spec を歪める」方向に働きます。
+[`examples/README.md`](./examples/README.md) を参照してください。
 
 ## 関連文献
 

@@ -1,0 +1,10 @@
+# Entry point: OpenAPI validity (Spectral's own `oas` ruleset) + the rules derived from
+# this repository's principles.md.
+#
+#   npx @stoplight/spectral-cli lint -r examples/spectral/.spectral.yaml 'openapi/**/*.yaml'
+#
+# `core.yaml` alone is portable to vacuum; `cross-document.yaml` needs the Node CLI.
+extends:
+  - [spectral:oas, recommended]
+  - ./core.yaml
+  - ./cross-document.yaml
