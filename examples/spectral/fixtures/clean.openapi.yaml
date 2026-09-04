@@ -1,0 +1,262 @@
+# Fixture: the same API as `violations.openapi.yaml`, corrected.
+# Expected result: zero findings under ../.spectral.yaml.
+openapi: 3.0.3
+info:
+  title: Article API (clean fixture)
+  version: 1.0.0
+  description: The corrected counterpart of violations.openapi.yaml.
+  contact:
+    name: API Platform
+    url: https://example.com/support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: https://api.example.com/v1
+    description: Production.
+tags:
+  - name: articles
+    description: Article operations.
+  - name: withdrawal
+    description: Account withdrawal operations.
+
+paths:
+  /articles:
+    get:
+      operationId: listArticles
+      summary: List articles.
+      description: Returns a page of articles.
+      tags: [articles]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ClientType"
+        - name: publishedFrom
+          in: query
+          required: false
+          description: Lower bound of the publication timestamp. Omit for no lower bound.
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of articles to return.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          description: Number of articles to skip.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArticleListResponse"
+    post:
+      operationId: createArticle
+      summary: Create an article.
+      description: Creates a new article.
+      tags: [articles]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ClientType"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArticleCreateRequest"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+
+  /articles/{articleId}:
+    get:
+      operationId: getArticle
+      summary: Get an article.
+      description: Returns a single article.
+      tags: [articles]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ClientType"
+        - name: articleId
+          in: path
+          required: true
+          description: Article identifier.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+
+  /withdrawal-confirmation:
+    get:
+      operationId: getWithdrawalConfirmation
+      summary: Get the withdrawal confirmation.
+      description: Returns the state shown to the user before account withdrawal.
+      tags: [withdrawal]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ClientType"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WithdrawalConfirmation"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    ClientType:
+      name: x-client-type
+      in: header
+      required: true
+      description: Identifies the calling client.
+      schema:
+        type: string
+        description: The client platform issuing the request.
+        enum: [ios, android, web]
+
+  schemas:
+    ArticleListResponse:
+      type: object
+      description: A page of articles.
+      properties:
+        articles:
+          type: array
+          description: The articles on this page. Empty when nothing matches.
+          items:
+            $ref: "#/components/schemas/Article"
+        totalCount:
+          type: integer
+          description: Total number of articles matching the query.
+      required:
+        - articles
+        - totalCount
+
+    Article:
+      type: object
+      description: An article.
+      properties:
+        articleId:
+          type: string
+          description: Article identifier.
+        title:
+          type: string
+          description: Article title.
+        summary:
+          type: string
+          nullable: true
+          description: Lead paragraph. Null when the author has not written one.
+        publishedAt:
+          type: string
+          format: date-time
+          description: When the article was published.
+        releaseDate:
+          type: string
+          format: date
+          description: The release date shown to the reader, as chosen by the author (no timezone conversion).
+        thumbnailImageUrl:
+          type: string
+          format: uri
+          description: Absolute URL of the thumbnail image.
+        category:
+          $ref: "#/components/schemas/ArticleCategory"
+        articleStatus:
+          type: string
+          description: Publication state. draft = not yet published, published = publicly visible, archived = withdrawn from listings but still reachable by identifier.
+          enum: [draft, published, archived]
+        isFavorited:
+          type: boolean
+          description: Whether the calling user has favorited this article (true = favorited).
+        isAutoUpdateEnabled:
+          type: boolean
+          description: Whether the article body is refreshed automatically from its source (true = enabled).
+        points:
+          type: integer
+          description: Loyalty points awarded for reading this article.
+      required:
+        - articleId
+        - title
+        - publishedAt
+        - articleStatus
+        - isFavorited
+        - isAutoUpdateEnabled
+        - points
+
+    ArticleCategory:
+      type: object
+      description: A node in the article category hierarchy.
+      properties:
+        categoryId:
+          type: string
+          description: Category identifier, stable across display-name changes.
+        displayName:
+          type: string
+          description: Human-readable category name.
+        parentCategoryId:
+          type: string
+          nullable: true
+          description: Identifier of the enclosing category. Null for a top-level category.
+      required:
+        - categoryId
+        - displayName
+        - parentCategoryId
+
+    ArticleCreateRequest:
+      type: object
+      description: Payload for creating an article.
+      properties:
+        title:
+          type: string
+          description: Article title.
+        releaseDate:
+          type: string
+          format: date
+          description: The release date to show to the reader.
+      required:
+        - title
+
+    WithdrawalConfirmation:
+      type: object
+      description: State shown to the user before account withdrawal.
+      properties:
+        points:
+          type: integer
+          description: Loyalty points that will be forfeited by withdrawing.
+        confirmedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the user confirmed. Null while the user has not confirmed yet.
+      required:
+        - points
+        - confirmedAt

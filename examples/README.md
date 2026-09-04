@@ -2,6 +2,28 @@
 
 Ready-to-copy integrations that apply this repository's review rules.
 
+- [`spectral/`](./spectral) — a Spectral ruleset for the mechanically decidable part of the
+  rules, plus fixtures proving each rule fires.
+- [`github-actions/openapi-ai-review.yml`](./github-actions/openapi-ai-review.yml) — an LLM
+  reviewer for the part that is not mechanically decidable.
+
+The two are complements, not alternatives: the linter takes naming, formats, nullability and
+consistency off the reviewer's plate so the review comments are about concept boundaries and
+responsibility splits.
+
+## `spectral/`
+
+24 rules derived from `<lang>/principles.md` — 20 declarative ones that also run under
+[vacuum](https://github.com/daveshanley/vacuum), and 4 that compare nodes across the whole
+document via custom JavaScript functions.
+
+```bash
+npx @stoplight/spectral-cli lint -r examples/spectral/.spectral.yaml 'openapi/**/*.yaml'
+```
+
+See [`spectral/README.md`](./spectral/README.md) for the rule list, the severity policy, which
+rules to disable for which kind of spec, and how to adopt it on a spec that predates the rules.
+
 ## `github-actions/openapi-ai-review.yml`
 
 A **minimal** GitHub Actions workflow that asks Claude to review the OpenAPI diff of a

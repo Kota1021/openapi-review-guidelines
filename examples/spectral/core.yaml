@@ -1,0 +1,282 @@
+# Declarative rules derived from <lang>/principles.md
+#
+# Every rule below names the principles.md section it comes from. Rules here use only
+# built-in Spectral functions, so they also run under vacuum (Spectral-ruleset compatible,
+# single Go binary). Rules that need document-wide context live in `cross-document.yaml`.
+#
+# Severity policy: `error` is reserved for rules with essentially no legitimate
+# counterexample under principles.md's own "principles, not absolute laws" stance.
+# Everything heuristic is `warn` — a deviation is meant to be argued in review, not
+# silently blocked by an exit code.
+
+rules:
+  # --- Types and Formats -----------------------------------------------------
+
+  timestamp-suffix-format:
+    description: >-
+      A `~At` string is a timestamp; give it `format: date-time` (RFC 3339) so generated
+      clients get a date type instead of an opaque string.
+    documentationUrl: https://github.com/Kota1021/openapi-review-guidelines#types-and-formats
+    message: "`~At` string must declare `format: date-time`"
+    given: $..properties[?(@property.match(/At$/) && @.type == 'string')]
+    then:
+      - field: format
+        function: defined
+      - field: format
+        function: pattern
+        functionOptions:
+          match: "^date-time$"
+    severity: error
+
+  date-suffix-format:
+    description: >-
+      A `~Date` string is a calendar date; `format: date` avoids the timezone-shift bugs
+      that come from giving a date-only value a time component.
+    message: "`~Date` string must declare `format: date` (not date-time)"
+    given: $..properties[?(@property.match(/Date$/) && @.type == 'string')]
+    then:
+      - field: format
+        function: defined
+      - field: format
+        function: pattern
+        functionOptions:
+          match: "^date$"
+    severity: error
+
+  url-suffix-format:
+    description: >-
+      Strings holding a URL declare a `uri` format, so invalid values (stray prefixes,
+      empty strings) are detectable rather than silently accepted.
+    message: "URL string must declare `format: uri`"
+    given: $..properties[?(@property.match(/(Url|Uri)$/) && @.type == 'string')]
+    then:
+      - field: format
+        function: defined
+      - field: format
+        function: pattern
+        functionOptions:
+          match: "^uri(-reference|-template)?$"
+    severity: error
+
+  count-property-integer:
+    description: >-
+      Counters and counts are integers. A type that permits decimals invites a decimal
+      count to appear in the contract.
+    message: "A count must be `type: integer`"
+    given: $..properties[?(@property.match(/Count$/))]
+    then:
+      field: type
+      function: pattern
+      functionOptions:
+        match: "^integer$"
+    severity: error
+
+  # --- Nullability -----------------------------------------------------------
+
+  no-nullable-query-parameter:
+    description: >-
+      "Omittable" is `required: false`; it is not the same as "the value may be null".
+      Null-allowing a query parameter forces consumers into a redundant optional type.
+    message: "Query parameter must express optionality with `required: false`, not `nullable`"
+    given: $..parameters[?(@.in == 'query')].schema
+    then:
+      field: nullable
+      function: falsy
+    severity: error
+
+  nullable-needs-description:
+    description: >-
+      State what null means — unset / not applicable / unknown / not retrieved / zero items.
+      Undocumented null leaves the client to invent its own fallback.
+    message: "A nullable schema must document what null means"
+    given: $..[?(@.nullable == true)]
+    then:
+      field: description
+      function: truthy
+    severity: error
+
+  request-body-required-explicit:
+    description: >-
+      A write operation's body requiredness is stated, not left to the default so that a
+      mandatory body reads as optional.
+    message: "requestBody must state `required` explicitly"
+    given: $.paths[*][put,post,patch].requestBody
+    then:
+      field: required
+      function: defined
+    severity: error
+
+  # --- Naming ----------------------------------------------------------------
+
+  property-casing:
+    description: Property names use one casing convention across the whole document.
+    message: "Property names must be camelCase"
+    given: $..properties[*]~
+    then:
+      function: casing
+      functionOptions:
+        type: camel
+    severity: error
+
+  no-negative-boolean:
+    description: >-
+      A negatively-named boolean makes `false` a double negative. Name the positive state
+      and let `false` mean its absence.
+    message: "Negatively-named boolean — name the enabled state instead"
+    given: $..properties[?(@.type == 'boolean')]~
+    then:
+      function: pattern
+      functionOptions:
+        notMatch: "^(disable|no|not|un|hide|deny|without)[A-Z]"
+    severity: error
+
+  schema-name-no-http-verb:
+    description: >-
+      Schema names are based on the resource/concept, not the transport. Operation
+      identification belongs to `operationId`.
+    message: "Schema name must not start with an HTTP method"
+    given: $.components.schemas[*]~
+    then:
+      function: pattern
+      functionOptions:
+        notMatch: "^(Get|Post|Put|Patch|Delete|Head|Options)[A-Z]"
+    severity: error
+
+  boolean-prefix:
+    description: >-
+      Prefix booleans with `is` (state) / `has` (possession or experience) / `can`
+      (capability). Which one is the right axis is a human judgement — this only checks
+      that an axis was chosen.
+    message: "Boolean should start with is / has / can"
+    given: $..properties[?(@.type == 'boolean')]~
+    then:
+      function: pattern
+      functionOptions:
+        match: "^(is|has|can)[A-Z]"
+    severity: warn
+
+  schema-name-no-lineage:
+    description: >-
+      Development history and generation ("New", "Improved", "V2") become lies after the
+      next change. Express generations through an explicit versioning strategy.
+    message: "Schema name leaks development history or implementation"
+    given: $.components.schemas[*]~
+    then:
+      - function: pattern
+        functionOptions:
+          notMatch: "(New|Old|Improved|Legacy|Tmp|Temp|Copy|V[0-9]+)$"
+      - function: pattern
+        functionOptions:
+          notMatch: "(^|[a-z])(Ui|Sdk|Aws|Gcp|Azure)[A-Z]"
+    severity: warn
+
+  no-ordinal-suffix:
+    description: >-
+      Hierarchy is a nested structure, not a name suffix. `1st`/`2nd` does not survive the
+      addition of a third level.
+    message: "Express hierarchy by nesting, not by an ordinal suffix"
+    given: $..properties[*]~
+    then:
+      function: pattern
+      functionOptions:
+        notMatch: "(1st|2nd|3rd|First|Second|Third)$"
+    severity: warn
+
+  no-ad-hoc-abbreviation:
+    description: >-
+      Spell words out. Autocomplete makes the keystroke saving worthless; the reverse-lookup
+      cost for a reader without background knowledge remains. Established standard terms
+      (URL, ID, JWT, QR) are fine — extend the denylist to your own house terms.
+    message: "Ad-hoc abbreviation in an identifier — spell the word out"
+    given:
+      - $..properties[*]~
+      - $..parameters[*].name
+    then:
+      function: pattern
+      functionOptions:
+        notMatch: "(^(usr|txn|cfg|img|msg|addr|qty|cnt|tmp|btn|evt|pwd|dt|amt|prm)|(Usr|Txn|Cfg|Img|Msg|Addr|Qty|Cnt|Tmp|Btn|Evt|Pwd|Amt|Prm))([A-Z0-9]|$)"
+    severity: warn
+
+  plural-array-property:
+    description: >-
+      An array property name is plural, so element vs collection is readable from the name.
+      `~List`/`~Items` are for uncountable nouns and concepts with an unnatural plural.
+    message: "Array property should be plural"
+    given: $..properties[?(@.type == 'array')]~
+    then:
+      function: pattern
+      functionOptions:
+        match: "(s|List|Items|Set|Collection|Data|Children|People|Media)$"
+    severity: warn
+
+  # --- Conceptual Modeling and Responsibilities ------------------------------
+
+  no-ui-presentation-flag:
+    description: >-
+      A domain API returns semantic data and leaves display decisions to the client.
+      Permission / action-capability / server-driven-UI APIs are the documented exception —
+      disable this rule for those specs.
+    message: "Display-only flag — return the semantic data instead"
+    given: $..properties[*]~
+    then:
+      - function: pattern
+        functionOptions:
+          notMatch: "^should(Show|Display|Hide|Render)"
+      - function: pattern
+        functionOptions:
+          notMatch: "^is(Visible|Hidden|Grayed|Highlighted)"
+    severity: warn
+
+  # --- Intuitive Comprehensibility -------------------------------------------
+
+  enum-needs-description:
+    description: >-
+      Enum values that are proper nouns or abbreviations are meaningless without background
+      knowledge. Document the value set, including antonymy and ordering.
+    message: "An enum must carry a description of its values"
+    given: $..[?(@.enum)]
+    then:
+      field: description
+      function: truthy
+    severity: warn
+
+  # --- Security and Authentication -------------------------------------------
+
+  operation-security-explicit:
+    description: >-
+      Declare `security` on every operation — a scheme where it is required, an explicit
+      `security: []` where it is intentionally public — so "forgot to specify" and
+      "intentionally unauthenticated" are distinguishable. Disable this rule if you rely on
+      a document-level `security` default.
+    message: "Operation does not declare `security` (use `security: []` for public ones)"
+    given: $.paths[*][get,put,post,patch,delete]
+    then:
+      field: security
+      function: defined
+    severity: warn
+
+  header-parameter-must-be-ref:
+    description: >-
+      Request headers shared across endpoints belong in `components/parameters` and are
+      referenced, not repeated inline in every operation.
+    message: "Inline header parameter — extract to `components/parameters` and `$ref` it"
+    given: $.paths[*][get,put,post,patch,delete].parameters[*]
+    resolved: false
+    then:
+      field: in
+      function: pattern
+      functionOptions:
+        notMatch: "^header$"
+    severity: warn
+
+  no-credentials-in-example:
+    description: >-
+      A spec is a distributed artifact. Sample values are obviously dummy; a real token in
+      an `example` is leakage itself.
+    message: "`example` looks like a real credential — use an obvious dummy value"
+    given: $..[example,examples,default]
+    then:
+      function: pattern
+      functionOptions:
+        notMatch: "(eyJ[A-Za-z0-9_-]{10}|sk_live_|xox[baprs]-|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20}|-----BEGIN [A-Z ]*PRIVATE KEY-----)"
+    severity: error

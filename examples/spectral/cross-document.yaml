@@ -1,0 +1,57 @@
+# Rules that need document-wide context, implemented as Spectral custom functions.
+#
+# These require the Node CLI (`@stoplight/spectral-cli`). vacuum reads Spectral rulesets but
+# not JavaScript functions, so a vacuum-based pipeline should point at `core.yaml` only.
+
+functionsDir: ./functions
+functions:
+  - consistentPropertyType
+  - consistentTerminology
+  - consistentTagPerPathPrefix
+  - requiredArrayInResponse
+
+rules:
+  consistent-property-type:
+    message: "{{error}}"
+    description: >-
+      The same property name is declared with the same type and format everywhere. What these
+      guidelines demand is not a particular type, only consistency.
+    given: $
+    resolved: false
+    then:
+      function: consistentPropertyType
+      functionOptions:
+        # Generic names that legitimately differ per schema. Extend for your own spec.
+        ignore: [type, value, data, status, name, id]
+    severity: warn
+
+  consistent-terminology:
+    message: "{{error}}"
+    description: >-
+      One concept is spelled one way across tags, paths, schema names, parameters and
+      properties.
+    given: $
+    resolved: false
+    then:
+      function: consistentTerminology
+    severity: warn
+
+  consistent-tag-per-path-prefix:
+    message: "{{error}}"
+    description: Operations on the same resource share a tag.
+    given: $
+    resolved: false
+    then:
+      function: consistentTagPerPathPrefix
+    severity: warn
+
+  required-array-in-response:
+    message: "{{error}}"
+    description: >-
+      An array in a read response is `required` and comes back as `[]` when empty, so the
+      client never has to guess whether "absent" means "none" or "not retrieved".
+    given: $
+    resolved: false
+    then:
+      function: requiredArrayInResponse
+    severity: warn

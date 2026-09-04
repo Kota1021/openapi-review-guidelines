@@ -1,0 +1,222 @@
+# Fixture: every rule in this ruleset is violated at least once, on purpose.
+# Used to prove the rules fire. See `clean.openapi.yaml` for the corrected counterpart.
+openapi: 3.0.3
+info:
+  title: Article API (violating fixture)
+  version: 1.0.0
+  description: Intentionally violates the rules in ../core.yaml and ../cross-document.yaml.
+servers:
+  - url: https://api.example.com/v1
+tags:
+  - name: articles
+    description: Article operations.
+  - name: content
+    description: A second tag for the same resource — the inconsistency is the point.
+  - name: point
+    description: Loyalty points.
+
+paths:
+  /articles:
+    get:
+      operationId: listArticles
+      summary: List articles.
+      description: Returns a page of articles.
+      tags: [articles]
+      # `security` omitted -> operation-security-explicit
+      parameters:
+        # inline shared header -> header-parameter-must-be-ref
+        - name: x-client-type
+          in: header
+          required: true
+          description: Calling client type.
+          schema:
+            type: string
+        - name: publishedFrom
+          in: query
+          required: false
+          description: Lower bound of the publication timestamp.
+          schema:
+            type: string
+            format: date-time
+            nullable: true # -> no-nullable-query-parameter (and nullable-needs-description)
+        - name: cntPerPage # -> no-ad-hoc-abbreviation
+          in: query
+          required: false
+          description: Page size.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetArticleListResponse"
+    post:
+      operationId: createArticle
+      summary: Create an article.
+      description: Creates a new article.
+      tags: [articles]
+      security:
+        - bearerAuth: []
+      requestBody: # `required` omitted -> request-body-required-explicit
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArticleCreateRequest"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+
+  /articles/{articleId}:
+    get:
+      operationId: getArticle
+      summary: Get an article.
+      description: Returns a single article.
+      tags: [content] # -> consistent-tag-per-path-prefix (siblings use `articles`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: articleId
+          in: path
+          required: true
+          description: Article identifier.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+
+  /withdraw-confirmation:
+    get:
+      operationId: getWithdrawConfirmation
+      summary: Get withdrawal confirmation.
+      description: Returns the state shown before account withdrawal.
+      tags: [articles]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WithdrawalConfirmation" # -> consistent-terminology
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # -> schema-name-no-http-verb
+    GetArticleListResponse:
+      type: object
+      description: A page of articles.
+      properties:
+        article: # -> plural-array-property
+          type: array
+          description: The articles on this page.
+          items:
+            $ref: "#/components/schemas/Article"
+        totalCount:
+          type: number # -> count-property-integer
+          description: Total number of articles matching the query.
+      required:
+        - totalCount
+        # `article` intentionally omitted -> required-array-in-response
+
+    Article:
+      type: object
+      description: An article.
+      properties:
+        articleId:
+          type: string
+          description: Article identifier.
+        title:
+          type: string
+          description: Article title.
+        summary:
+          type: string
+          nullable: true # -> nullable-needs-description (no description on this schema)
+        publishedAt:
+          type: string # -> timestamp-suffix-format
+          description: When the article was published.
+        releaseDate:
+          type: string
+          format: date-time # -> date-suffix-format
+          description: The release date shown to the reader.
+        imgUrl: # -> no-ad-hoc-abbreviation, url-suffix-format
+          type: string
+          description: Thumbnail image URL.
+        category1st: # -> no-ordinal-suffix
+          type: string
+          description: Top-level category name.
+        article_status: # -> property-casing
+          type: string
+          enum: [draft, published, archived] # -> enum-needs-description
+        favorited: # -> boolean-prefix
+          type: boolean
+          description: Whether the caller has favorited this article.
+        disableAutoUpdate: # -> no-negative-boolean
+          type: boolean
+          description: Whether automatic updates are turned off.
+        shouldShowNewBadge: # -> no-ui-presentation-flag
+          type: boolean
+          description: Whether the client should draw the NEW badge.
+        point: # -> consistent-terminology (vs `points` below)
+          type: integer
+          description: Points awarded for reading this article.
+      required:
+        - articleId
+        - title
+
+    # -> schema-name-no-lineage
+    ArticleUiImprovedNew:
+      type: object
+      description: A revamped article representation.
+      properties:
+        articleId:
+          type: integer # -> consistent-property-type (string elsewhere)
+          format: int64
+          description: Article identifier.
+      required:
+        - articleId
+
+    ArticleCreateRequest:
+      type: object
+      description: Payload for creating an article.
+      properties:
+        title:
+          type: string
+          description: Article title.
+        authToken:
+          type: string
+          description: Ignore — demonstrates a leaked credential in an example.
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.abcdef # -> no-credentials-in-example
+      required:
+        - title
+
+    WithdrawalConfirmation:
+      type: object
+      description: State shown before account withdrawal.
+      properties:
+        points: # -> consistent-terminology (vs `point` above)
+          type: integer
+          description: Points that will be forfeited.
+        confirmedAt:
+          type: string
+          format: date-time
+          description: When the user confirmed.
+      required:
+        - points

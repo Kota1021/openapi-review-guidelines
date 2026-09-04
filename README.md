@@ -33,7 +33,11 @@ openapi-review-guidelines/
 ├── en/                            # English translation (same tree as ja/)
 │   └── principles.md
 └── examples/
-    ├── README.md                  # How to adapt the workflow template
+    ├── README.md                  # How to adapt the integrations below
+    ├── spectral/                  # Spectral ruleset for the mechanisable rules
+    │   ├── core.yaml              #   Declarative rules (also runs under vacuum)
+    │   ├── cross-document.yaml    #   Rules needing document-wide context
+    │   └── fixtures/              #   A violating and a clean spec, for verification
     └── github-actions/
         └── openapi-ai-review.yml  # Example CI workflow (LLM reviews a spec diff)
 ```
@@ -69,9 +73,17 @@ integrations.
 
 ## Examples
 
+- [`examples/spectral/`](./examples/spectral) — a Spectral ruleset covering the 24 rules that a
+  static linter can decide, with fixtures that prove each one fires. Runs under
+  [vacuum](https://github.com/daveshanley/vacuum) too, for the declarative half.
 - [`examples/github-actions/openapi-ai-review.yml`](./examples/github-actions/openapi-ai-review.yml) —
   a minimal GitHub Actions workflow, parameterized by language (`en`/`ja`), that reviews a PR's OpenAPI diff
-  against these rules and posts inline comments. See [`examples/README.md`](./examples/README.md).
+  against these rules and posts inline comments.
+
+The linter and the reviewer are complements: most of `principles.md` — concept boundaries,
+responsibility splits, whether the English is right — has no honest mechanical proxy, and
+forcing it into rules only teaches people to bend the spec to satisfy the linter. See
+[`examples/README.md`](./examples/README.md).
 
 ## Related literature
 
